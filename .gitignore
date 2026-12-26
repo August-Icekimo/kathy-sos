@@ -1,0 +1,14 @@
+/bin/
+/.venv/
+/.tools/
+/web/node_modules/
+/web/dist/
+/web/test-results/
+/web/playwright-report/
+__pycache__/
+*.sqlite*
+*.db
+.env*
+*.wav
+*.mp3
+*.mp4

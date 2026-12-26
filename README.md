@@ -4,7 +4,32 @@
 
 Kathy 是一款為自己與親友設計的私人串流隨身聽。選好雨聲、海浪或音樂，搭配一段可自訂的節拍，按下播放就能收起手機。換曲時節拍繼續，階段切換時不發通知，時間到了便輕輕淡出。
 
-**目前進度｜架構討論中。** 這個儲存庫目前只有設計文件，沒有可執行的播放器或部署設定。以下描述預期行為與待驗證的技術選擇。
+**目前進度｜v0.1 開發與測試框架。** 可在本機切換耳機與喇叭，試聽 6 秒合成純音。下方完整聆聽方案、私人曲庫、登入及長時間串流仍在設計中。
+
+[技術棧選擇與架構取捨](doc/technology-stack.md)
+
+## 本機開發
+
+準備 Go 1.26.1 以上、Node.js 22.12 以上（npm 10 以上）、Python 3.13 與 venv、Make、FFmpeg 和 FFprobe。首次安裝會下載 Chromium。無需 NAS、閘道帳號或私人檔案。
+
+```sh
+make bootstrap
+make check
+make dev
+```
+
+開啟 [本機試聽頁](http://127.0.0.1:8098/)，請先調低音量。按 Ctrl+C 停止服務後再跑端對端測試。修改前端後重新執行 `make dev`。若 Linux 缺少瀏覽器函式庫，可使用 Playwright 的 `npx playwright install-deps chromium`（在 web 目錄執行，需要系統管理權限）。
+
+| 指令 | 用途 |
+|---|---|
+| `make build` | Vite 建置 Svelte 介面，FFmpeg 產生兩段測試音，Go 內嵌資源至 bin/kathy |
+| `make lint` | Go 格式、go vet 與 Svelte 型別檢查 |
+| `make test` | Go/Chi 健康檢查、靜態檔與 Range 讀取，以及 Vitest 方案時長測試 |
+| `make test-audio` | FFprobe、SciPy 與 NumPy 檢查 WAV 格式、聲道主峰、串音及拍頻 |
+| `make test-e2e` | Playwright 以手機大小的 Chromium 視窗操作本機播放器 |
+| `make check` | 執行以上全部檢查 |
+
+本機 API 僅提供 `GET /api/health`。由於前端資源需先建置，請透過 Make 執行測試。CI 使用相同的檢查流程。[閘道協作需求](docs/integration/secure-gateway.md)由 Kathy 記錄，閘道由專屬維護者管理。
 
 ## 聆聽體驗
 
@@ -87,8 +112,8 @@ Android / iPhone / iPad
           ▼
 音訊伺服器 · Linux · Rootless Podman
   ├─ 行動版網頁播放器與 API
-  ├─ 個人方案與播放進度（SQLite 候選）
-  ├─ 音訊合成與編碼（FFmpeg 候選）
+  ├─ 個人方案與播放進度（SQLite，規劃中）
+  ├─ 音訊合成與編碼（FFmpeg）
   └─ 媒體索引與音軌讀取
           │ 唯讀
           ▼
@@ -97,7 +122,7 @@ Android / iPhone / iPad
 
 - **入口與權限**沿用既有認證閘道，規劃獨立的音樂服務角色。親友名單只維護一份。播放器、API 與音訊請求都要驗證權限。管理介面與媒體庫僅限私人管理網路存取。
 - **服務隔離**讓 Kathy 可以獨立啟停與更新。現有 Gateway 的路由、政策與容器均未變更。未來接入時只規劃音樂服務需要的變更。
-- **媒體來源**優先使用現成元件。比較 Jellyfin、Navidrome 與輕量索引方案時，先用實際曲庫驗證 MP4 音軌擷取、分類、搜尋與循環播放，再決定採用哪一套。
+- **媒體來源**採唯讀檔案目錄與 FFprobe，直接辨識 MP3 與 MP4 音軌。後續驗證分類、搜尋與循環播放。
 - **前景試聽**使用 Web Audio API 即時調整頻差與音量，正式播放前可做左右聲道測試。
 - **長時間播放**優先驗證由伺服器混音，手機接收標準立體聲音訊。這可降低對背景 Web Audio 的依賴，仍須實測鎖屏、串流緩衝與重新連線。[MDN 記錄了 iOS Safari 的音訊中斷行為](https://developer.mozilla.org/en-US/docs/Web/API/BaseAudioContext/state)。
 
@@ -114,4 +139,4 @@ Android / iPhone / iPad
 | 授權與續播 | 測試登入到期、角色撤銷與未授權直接請求音訊。確認合法續播可恢復，失去權限後無法取得新音訊 |
 | 家用主機負載 | 比較單人與多人播放的 CPU、記憶體、上傳頻寬及停止後的資源回收，確認不影響既有 Gateway |
 
-所有測試均待執行。先驗證手機鎖屏與完整音訊路徑，再定案串流格式、媒體管理元件和部署方式。
+現有測試只涵蓋本機試聽框架，以上正式串流與實機驗證仍待執行。先驗證手機鎖屏與完整音訊路徑，再定案串流格式、媒體管理元件和部署方式。

@@ -7,6 +7,8 @@ import numpy as np
 from scipy.io import wavfile
 from scipy.signal import hilbert
 
+from check_hls import check
+
 
 def load(mode):
     path = Path("web/dist") / (mode + ".wav")
@@ -40,6 +42,11 @@ class AcousticTest(unittest.TestCase):
             self.assertEqual(samples.shape, stereo.shape)
             expected = stereo if mode == "binaural" else stereo.mean(axis=1, keepdims=True)
             self.assertLess(np.max(np.abs(samples - expected)), 0.51)
+
+    def test_hls(self):
+        for mode in ("binaural", "monaural"):
+            playlist = Path("web/dist/hls") / mode / "index.m3u8"
+            check(str(playlist), mode, padding=2048)
 
     def test_headphones(self):
         for channel, peak, other in zip(load("binaural"), (197, 203), (203, 197)):

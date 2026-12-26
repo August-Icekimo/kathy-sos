@@ -1,0 +1,8 @@
+{
+  "centerHz": 200,
+  "stages": [
+    {"seconds": 40, "beatHz": 10, "rampSeconds": 0},
+    {"seconds": 40, "beatHz": 16, "rampSeconds": 5},
+    {"seconds": 40, "beatHz": 6, "rampSeconds": 5}
+  ]
+}

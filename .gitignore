@@ -12,3 +12,6 @@ __pycache__/
 *.wav
 *.mp3
 *.mp4
+
+# Local NAS configuration and generated catalogs
+/.kathy/

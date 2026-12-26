@@ -4,7 +4,7 @@
 
 Kathy 是一款為自己與親友設計的私人串流隨身聽。選好雨聲、海浪或音樂，搭配一段可自訂的節拍，按下播放就能收起手機。換曲時節拍繼續，階段切換時不發通知，時間到了便輕輕淡出。
 
-**目前進度｜v0.1 開發與測試框架。** 可在本機切換耳機與喇叭，試聽 6 秒合成純音。下方完整聆聽方案、私人曲庫、登入及長時間串流仍在設計中。
+**目前進度｜v0.2 聲學核心開發中。** 本機可選 6 秒固定頻差或 12 秒三段漸變，兩者皆支援耳機與喇叭。自訂時長目前透過命令列 JSON 設定。網頁編輯器、私人曲庫、登入及長時間串流尚未實作。
 
 [技術棧選擇與架構取捨](doc/technology-stack.md)
 
@@ -22,7 +22,7 @@ make dev
 
 | 指令 | 用途 |
 |---|---|
-| `make build` | Vite 建置 Svelte 介面，FFmpeg 產生兩段測試音，Go 內嵌資源至 bin/kathy |
+| `make build` | Vite 建置 Svelte 介面，Go 產生四段測試音並由 FFmpeg 封裝，Go 內嵌資源至 bin/kathy |
 | `make lint` | Go 格式、go vet 與 Svelte 型別檢查 |
 | `make test` | Go/Chi 健康檢查、靜態檔與 Range 讀取，以及 Vitest 方案時長測試 |
 | `make test-audio` | FFprobe、SciPy 與 NumPy 檢查 WAV 格式、聲道主峰、串音及拍頻 |
@@ -30,6 +30,21 @@ make dev
 | `make check` | 執行以上全部檢查 |
 
 本機 API 僅提供 `GET /api/health`。由於前端資源需先建置，請透過 Make 執行測試。CI 使用相同的檢查流程。[閘道協作需求](docs/integration/secure-gateway.md)由 Kathy 記錄，閘道由專屬維護者管理。
+
+## 自訂節拍時間軸
+
+執行 `make build` 後，可複製 [三段漸變範例](examples/sweep.json) 自行調整。以下 Bash 指令會在本機生成 WAV，遇到同名檔會停止。
+
+```bash
+set -o pipefail
+bin/render -mode binaural < examples/sweep.json |
+  ffmpeg -n -f s16le -ar 48000 -ac 2 -i pipe:0 preview.wav
+```
+
+- `binaural` 分送左右耳，`monaural` 將兩個純音取平均後送至兩側。輸出為 48 kHz、雙聲道、16 位元 little-endian PCM，請勿直接輸出到終端機。
+- `centerHz` 是中心頻率。各段以 `beatHz` 設定正頻差，兩個純音都必須介於 0 與 24,000 Hz 之間，不含端點。
+- `seconds` 為正整數秒，合計最多 18,000 秒。`rampSeconds` 預設 0，首段不得漸變，其餘階段可從 0 設至整段秒數。漸變採平滑曲線，整體頭尾各淡入淡出 0.1 秒。
+- 渲染器按區塊輸出，時間軸依取樣進度推進。完整五小時 PCM 約 3.46 GB，建議先用短片段驗證。上限測試未涵蓋五小時實機播放。
 
 ## 聆聽體驗
 

@@ -4,6 +4,7 @@
     { id: 'monaural', name: '喇叭', title: '單耳拍頻', detail: '左右聲道各含 197 Hz 與 203 Hz' }
   ]
   let mode = $state(modes[0])
+  let sweep = $state(false)
   let audio: HTMLAudioElement
   let playing = $state(false)
   let failed = $state(false)
@@ -49,12 +50,21 @@
       }}>{item.name}</button>
     {/each}
   </div>
-  <h1>{mode.title} · 6 Hz</h1>
-  <p>{mode.detail}</p>
-  <audio bind:this={audio} src={'/' + mode.id + '.wav'} preload="none"
+  <div role="group" aria-label="頻差方案">
+    {#each [false, true] as value}
+      <button aria-pressed={sweep === value} onclick={() => {
+        stop()
+        failed = false
+        sweep = value
+      }}>{value ? '三段漸變' : '固定頻差'}</button>
+    {/each}
+  </div>
+  <h1>{mode.title} · {sweep ? '10 → 16 → 6 Hz' : '6 Hz'}</h1>
+  <p>{sweep ? '中心 200 Hz · 第 3 秒與第 8 秒開始漸變' : mode.detail}</p>
+  <audio bind:this={audio} src={'/' + mode.id + (sweep ? '-sweep.wav' : '.wav')} preload="none"
     onplaying={() => playing = !audio.paused} onpause={() => playing = !audio.paused}
     onended={() => playing = false}></audio>
-  <button class="listen" onclick={toggle}>{playing ? '停止試聽' : '試聽 6 秒'}</button>
+  <button class="listen" onclick={toggle}>{playing ? '停止試聽' : sweep ? '試聽 12 秒' : '試聽 6 秒'}</button>
   <small role="status">{failed ? '無法播放，請檢查試聽音檔。' : '純音測試 · 請先調低音量'}</small>
 </section>
 
@@ -64,6 +74,7 @@
   span,small { display:block; color:#adc8c2; font:14px system-ui; letter-spacing:1px; margin-top:10px }
   svg { margin:25px 0; width:100% }
   div { display:flex; padding:4px; background:#16373d; border-radius:30px }
+  div + div { margin-top:10px }
   button { border:none; background:transparent; color:#cfe3de; font:inherit; padding:13px; flex:1; cursor:pointer; border-radius:30px }
   [aria-pressed=true] { background:#35615f; color:white }
   h1 { margin:32px 0 6px; font-size:24px; font-weight:500 }

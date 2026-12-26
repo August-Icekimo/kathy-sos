@@ -9,7 +9,8 @@ bootstrap:
 
 build:
 	cd web && npm run build
-	sh tests/acoustic/generate.sh web/dist
+	go build -o bin/render ./cmd/render
+	bash tests/acoustic/generate.sh web/dist
 	go build -o bin/kathy ./cmd/kathy
 
 dev: build

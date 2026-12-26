@@ -8,7 +8,7 @@ Kathy 的核心需求是讓手機使用者選好音樂與節拍後，能收起�
 |---|---|---|
 | 行動介面 | Svelte 5、TypeScript、Vite、原生 CSS | 介面只需少量狀態。Vite 產出靜態檔，Svelte 控制設備切換與試聽，瀏覽器用原生 audio 元素播放 |
 | 服務 | Go、net/http、Chi、embed | 將前端與生成的試聽音檔打包成單一執行檔。用標準 HTTP 檔案處理支援 Range，Chi 管理路由 |
-| 音訊工具 | FFmpeg、FFprobe | 建置時合成兩段 6 秒、48 kHz 立體聲 WAV，測試時確認編碼。測試不依賴私人媒體 |
+| 音訊工具 | FFmpeg、FFprobe | 建置時由 Go 逐樣本合成固定頻差與平滑漸變，FFmpeg 封裝成四段 48 kHz 立體聲 WAV，測試時確認編碼。測試不依賴私人媒體 |
 | 程式測試 | Go testing、httptest、Vitest、svelte-check | 驗證路由、部分內容讀取、方案時間上限與前端型別 |
 | 聲學測試 | Python、NumPy、SciPy | 獨立分析實際輸出，檢查左右聲道主峰、對側漏音及音量包絡。Python 僅用於測試 |
 | 端對端與 CI | Playwright、Make、GitHub Actions | 在手機尺寸的 Chromium 視窗測試播放、切換與停止。本機和 CI 共用 make check |

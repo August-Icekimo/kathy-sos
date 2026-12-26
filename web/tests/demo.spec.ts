@@ -14,3 +14,17 @@ test('switching output stops playback and changes sample', async ({ page }) => {
   await page.getByRole('button', {name:'停止試聽'}).click()
   await expect(audio).toHaveJSProperty('paused', true)
 })
+
+test('switching to a sweep loads the matching 12-second sample', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', {name:'試聽 6 秒'}).click()
+  await page.getByRole('button', {name:'三段漸變'}).click()
+  const audio = page.locator('audio')
+  await expect(audio).toHaveJSProperty('paused', true)
+  await expect(audio).toHaveAttribute('src', '/binaural-sweep.wav')
+  await page.getByRole('button', {name:'喇叭'}).click()
+  await expect(audio).toHaveAttribute('src', '/monaural-sweep.wav')
+  await page.getByRole('button', {name:'試聽 12 秒'}).click()
+  await expect(audio).toHaveJSProperty('duration', 12)
+  await expect(audio).toHaveJSProperty('paused', false)
+})

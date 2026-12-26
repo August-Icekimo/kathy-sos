@@ -23,6 +23,24 @@ def load(mode):
 
 
 class AcousticTest(unittest.TestCase):
+    def test_sweep_phase_and_stereo(self):
+        # Independent integral of smoothstep, in cycles of the beat difference.
+        t = np.arange(12 * 48000) / 48000
+        cycles = 10 * t
+        for start, duration, change in [(3, 3, 6), (8, 2, -10)]:
+            x = np.clip((t - start) / duration, 0, 1)
+            cycles += change * (duration * (x**3 - x**4 / 2)
+                                + np.maximum(0, t - start - duration))
+        phase = 2 * np.pi * (200 * t[:, None] + cycles[:, None] * np.array([-0.5, 0.5]))
+        gain = 0.06 * 32767 * np.minimum(1, np.minimum(t, t[::-1]) / 0.1)
+        stereo = np.sin(phase) * gain[:, None]
+        for mode in ("binaural", "monaural"):
+            rate, samples = wavfile.read(Path("web/dist") / (mode + "-sweep.wav"))
+            self.assertEqual(rate, 48000)
+            self.assertEqual(samples.shape, stereo.shape)
+            expected = stereo if mode == "binaural" else stereo.mean(axis=1, keepdims=True)
+            self.assertLess(np.max(np.abs(samples - expected)), 0.51)
+
     def test_headphones(self):
         for channel, peak, other in zip(load("binaural"), (197, 203), (203, 197)):
             spectrum = np.abs(np.fft.rfft(channel))
